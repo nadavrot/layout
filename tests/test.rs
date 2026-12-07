@@ -186,6 +186,11 @@ mod tests {
     }
 
     #[test]
+    fn missing_node_id_error() {
+        let mut parser = DotParser::new("digraph { a -> ; }");
+        let err = parser.process().unwrap_err();
+        assert_eq!(err, "Expected a node ID");
+    }
     fn parse_non_ascii_identifiers() {
         let mut parser =
             DotParser::new("digraph { Zoë -> Œdipe; α -> β [label=été]; }");
@@ -196,7 +201,6 @@ mod tests {
         }
     }
 
-    #[test]
     fn parse_program_fail() {
         let mut parser = DotParser::new("graph { } s");
         if parser.process().is_err() {
