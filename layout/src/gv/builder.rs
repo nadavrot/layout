@@ -108,6 +108,7 @@ impl GraphBuilder {
         self.init_node_with_name(&e.from.name, false);
 
         let mut prev = &e.from.name;
+        let mut prev_port = &e.from.port;
         for dest in &e.to {
             let curr = &dest.0.name;
             self.init_node_with_name(curr, false);
@@ -120,11 +121,12 @@ impl GraphBuilder {
                 to: curr.clone(),
                 props: prop_list,
                 is_directed: has_arrow,
-                from_port: e.from.port.clone(),
+                from_port: prev_port.clone(),
                 to_port: dest.0.port.clone(),
             };
             self.edges.push(edge);
             prev = curr;
+            prev_port = &dest.0.port;
         }
         self.edge_attr.pop();
     }

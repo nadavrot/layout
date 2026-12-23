@@ -3,10 +3,12 @@ use layout::core::geometry::Point;
 #[cfg(test)]
 mod tests {
 
+    use layout::backends::svg::SVGWriter;
     use layout::core::geometry::weighted_median;
     use layout::gv::record::parse_record_string;
     use layout::gv::record::print_record;
     use layout::gv::DotParser;
+    use layout::gv::GraphBuilder;
     use layout::gv::Lexer;
     use layout::gv::Token;
     use layout::std_shapes::shapes::RecordDef;
@@ -207,6 +209,29 @@ mod tests {
             return;
         }
         panic!();
+    }
+
+    fn render_svg(program: &str) -> String {
+        let graph = DotParser::new(program).process().unwrap();
+        let mut builder = GraphBuilder::new();
+        builder.visit_graph(&graph);
+        let mut svg = SVGWriter::new();
+        builder.get().do_it(false, false, false, &mut svg);
+        svg.finalize()
+    }
+
+    #[test]
+    fn edge_chain_ports() {
+        // Each edge in the chain starts at the port where the last one ended.
+        let nodes = r#"node [shape=record];
+            a [label="<l>l|<r>r"]; b [label="<l>l|<r>r"]; c [label="<l>l|<r>r"];"#;
+        let chain = format!("digraph {{ {} a:l -> b:r -> c:l; }}", nodes);
+        let edges = format!("digraph {{ {} a:l -> b:r; b:r -> c:l; }}", nodes);
+        assert_eq!(render_svg(&chain), render_svg(&edges));
+
+        let chain = format!("digraph {{ {} a:r -> b -> c; }}", nodes);
+        let edges = format!("digraph {{ {} a:r -> b; b -> c; }}", nodes);
+        assert_eq!(render_svg(&chain), render_svg(&edges));
     }
 
     #[test]
